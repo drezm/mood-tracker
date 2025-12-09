@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood Tracker - Отслеживай настроение</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1f2937;
+            --primary-light: #374151;
+            --primary-dark: #111827;
+            --text: #111827;
+            --text-light: #6b7280;
+            --bg: #ffffff;
+            --bg-secondary: #f3f4f6;
+            --border: #e5e7eb;
+            --success: #059669;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* AUTH SCREEN */
+        #authScreen {
+            display: none;
+            flex: 1;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+        }
+
+        #authScreen.active {
+            display: flex;
+        }
+
+        .auth-box {
+            background: var(--bg);
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .auth-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        .auth-subtitle {
+            color: var(--text-light);
+            font-size: 14px;
+            margin-bottom: 32px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.2s;
+            background: var(--bg-secondary);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--bg);
+            box-shadow: 0 0 0 3px rgba(31, 41, 55, 0.1);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-secondary);
+            color: var(--primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .auth-error {
+            display: none;
+            padding: 12px;
+            background: #fee2e2;
+            color: #991b1b;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        .auth-error.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        /* APP SCREEN */
+        #appScreen {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            background: var(--bg);
+        }
+
+        #appScreen.active {
+            display: flex;
+        }
+
+        .app-header {
+            padding: 16px 20px;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .header-user {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .btn-logout {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .app-content {
+            flex: 1;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .app-content.active {
+            display: block;
+        }
+
+        /* CONTAINERS */
+        .dashboard-container,
+        .mood-sliders,
+        .journal-container,
+        .consultation-container,
+        .profile-container {
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* QUOTE CARD */
+        .quote-card {
+            background: var(--bg-secondary);
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .quote-text {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text);
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        .quote-author {
+            font-size: 12px;
+            color: var(--text-light);
+            font-style: italic;
+        }
+
+        /* MOOD TODAY */
+        .mood-today {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .mood-emoji {
+            font-size: 56px;
+            margin-bottom: 12px;
+        }
+
+        .mood-score {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .mood-label {
+            font-size: 13px;
+            color: var(--text-light);
+            margin-bottom: 16px;
+        }
+
+        .btn-add-mood {
+            width: 100%;
+            padding: 12px;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-add-mood:hover {
+            opacity: 0.9;
+            box-shadow: var(--shadow-md);
+        }
+
+        .recent-entries {
+            margin-top: 24px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--text);
+        }
+
+        .entry-card {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .entry-title {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        .entry-date {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        .entry-preview {
+            font-size: 13px;
+            color: var(--text-light);
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .entry-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-icon {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+
+        .btn-icon:hover {
+            opacity: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-light);
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .empty-text {
+            font-size: 14px;
+        }
+
+        /* MOOD TRACKER */
+        .slider-group {
+            margin-bottom: 32px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .slider-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .slider-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: none;
+            box-shadow: var(--shadow-md);
+        }
+
+        .notes-group {
+            margin-top: 24px;
+        }
+
+        .notes-label {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: none;
+            min-height: 100px;
+            transition: all 0.2s;
+            background: var(--bg);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(31, 41, 55, 0.1);
+        }
+
+        .btn-save {
+            width: 100%;
+            margin-top: 20px;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-save:hover {
+            background: var(--primary-dark);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* CALENDAR */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-nav {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-nav {
+            background: var(--bg-secondary);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-nav:hover {
+            background: var(--border);
+        }
+
+        .month-year {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-weight: 600;
+            font-size: 12px;
+            color: var(--text-light);
+            padding: 8px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .calendar-day:hover {
+            background: var(--border);
+        }
+
+        .calendar-day.today {
+            background: var(--primary);
+            color: white;
+        }
+
+        .calendar-day.selected {
+            border: 2px solid var(--primary);
+        }
+
+        .calendar-day.empty {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        .selected-date {
+            text-align: center;
+            font-size: 14px;
+            color: var(--text);
+            margin-bottom: 20px;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+        }
+
+        /* CONSULTATION */
+        .consultation-categories {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .category-btn {
+            padding: 16px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.2s;
+            color: var(--text);
+        }
+
+        .category-btn:hover {
+            border-color: var(--primary);
+            background: rgba(31, 41, 55, 0.05);
+        }
+
+        .category-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .consultation-session {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .session-question {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text);
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .session-answer-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 80px;
+            margin-bottom: 12px;
+            background: var(--bg);
+        }
+
+        .session-answer-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .session-insights {
+            background: var(--bg);
+            border-left: 4px solid var(--success);
+            border-radius: 4px;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .history-session {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--primary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .history-session:hover {
+            background: var(--border);
+        }
+
+        .history-session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .history-session-category {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text);
+        }
+
+        .history-session-date {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        .history-session-question {
+            font-size: 13px;
+            color: var(--text-light);
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+
+        .history-session-answer {
+            font-size: 12px;
+            color: var(--text);
+            background: var(--bg);
+            padding: 8px;
+            border-radius: 4px;
+            line-height: 1.4;
+        }
+
+        /* PROFILE */
+        .profile-header {
+            text-align: center;
+            padding: 24px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+
+        .profile-photo-container {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            background: var(--bg-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 2px solid var(--border);
+        }
+
+        .profile-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-photo-placeholder {
+            font-size: 48px;
+            color: var(--text-light);
+        }
+
+        .profile-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .profile-email {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+
+        .profile-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            background: var(--bg);
+        }
+
+        .profile-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(31, 41, 55, 0.1);
+        }
+
+        /* MODALS */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .modal-content {
+            background: var(--bg);
+            width: 100%;
+            border-radius: 16px 16px 0 0;
+            padding: 24px;
+            animation: slideUp 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--text);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-cancel {
+            flex: 1;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-cancel:hover {
+            background: var(--border);
+        }
+
+        .btn-submit {
+            flex: 1;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-submit:hover {
+            background: var(--primary-dark);
+        }
+
+        /* NAVIGATION */
+        .bottom-nav {
+            display: flex;
+            gap: 12px;
+            padding: 12px 20px;
+            background: var(--bg);
+            border-top: 1px solid var(--border);
+            justify-content: space-around;
+        }
+
+        .nav-item {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            color: var(--text-light);
+            background: transparent;
+            border: none;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+            background: rgba(31, 41, 55, 0.1);
+        }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 20px;
+            right: 20px;
+            padding: 14px;
+            background: var(--success);
+            color: white;
+            border-radius: 8px;
+            display: none;
+            box-shadow: var(--shadow-lg);
+            animation: slideUp 0.3s ease;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @media (max-width: 600px) {
+            .auth-box {
+                padding: 32px 24px;
+            }
+
+            .dashboard-container,
+            .mood-sliders,
+            .journal-container,
+            .consultation-container,
+            .profile-container {
+                padding: 16px;
+            }
+
+            .consultation-categories {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- AUTH SCREEN -->
+    <div id="authScreen" class="container active">
+        <div class="auth-box">
+            <h1 class="auth-title">📝 Дневник Настроения</h1>
+            <p class="auth-subtitle">Разбирайся в себе каждый день</p>
+            <div id="authError" class="auth-error"></div>
+
+            <div class="form-group" id="emailGroup" style="display: none;">
+                <label class="form-label">Email</label>
+                <input type="email" id="email" class="form-input" placeholder="you@example.com">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Имя пользователя</label>
+                <input type="text" id="username" class="form-input" placeholder="your_username">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Пароль</label>
+                <input type="password" id="password" class="form-input" placeholder="••••••••">
+            </div>
+
+            <button class="btn-primary" id="authBtn">Вход</button>
+            <button class="btn-secondary" id="toggleBtn">Нет аккаунта? Зарегистрируйся</button>
+        </div>
+    </div>
+
+    <!-- APP SCREEN -->
+    <div id="appScreen" class="container">
+        <div class="app-header">
+            <div>
+                <div class="header-title" id="screenTitle">📊 Дашборд</div>
+                <div class="header-user">Привет, <span id="userDisplay">пользователь</span>!</div>
+            </div>
+            <button class="btn-logout" id="logoutBtn">🚪</button>
+        </div>
+
+        <!-- DASHBOARD TAB -->
+        <div id="dashboardTab" class="app-content active">
+            <div class="dashboard-container">
+                <div class="quote-card">
+                    <div class="quote-text" id="quoteText">Загружаю вдохновение...</div>
+                    <div class="quote-author" id="quoteAuthor"></div>
+                </div>
+
+                <div class="mood-today">
+                    <div class="mood-emoji" id="moodEmojis">🤔</div>
+                    <div class="mood-score" id="moodAverage">-</div>
+                    <div class="mood-label">Твоё настроение сегодня</div>
+                    <button class="btn-add-mood" id="addMoodBtn">+ Добавить настроение</button>
+                </div>
+
+                <div class="recent-entries">
+                    <div class="section-title">📖 Последние записи</div>
+                    <div id="recentEntries"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MOOD TAB -->
+        <div id="moodTab" class="app-content">
+            <div class="mood-sliders">
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span class="slider-name">😊 Доверие</span>
+                        <span class="slider-value" id="trustValue">5</span>
+                    </div>
+                    <input type="range" id="trustSlider" min="1" max="10" value="5">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span class="slider-name">⚡ Энергия</span>
+                        <span class="slider-value" id="energyValue">5</span>
+                    </div>
+                    <input type="range" id="energySlider" min="1" max="10" value="5">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span class="slider-name">😄 Радость</span>
+                        <span class="slider-value" id="joyValue">5</span>
+                    </div>
+                    <input type="range" id="joySlider" min="1" max="10" value="5">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span class="slider-name">😌 Спокойствие</span>
+                        <span class="slider-value" id="calmValue">5</span>
+                    </div>
+                    <input type="range" id="calmSlider" min="1" max="10" value="5">
+                </div>
+
+                <div class="notes-group">
+                    <label class="notes-label">💭 Заметки</label>
+                    <textarea id="moodNotes" placeholder="Что происходит в твоей жизни сейчас?"></textarea>
+                </div>
+
+                <button class="btn-save" id="saveMoodBtn">Сохранить настроение</button>
+            </div>
+        </div>
+
+        <!-- JOURNAL TAB -->
+        <div id="journalTab" class="app-content">
+            <div class="journal-container">
+                <div class="calendar-header">
+                    <div class="month-year" id="monthYear"></div>
+                    <div class="calendar-nav">
+                        <button class="btn-nav" id="prevMonth">←</button>
+                        <button class="btn-nav" id="nextMonth">→</button>
+                    </div>
+                </div>
+
+                <div class="calendar-grid" id="calendarGrid"></div>
+                <div class="selected-date" id="selectedDateDisplay">Выбери дату</div>
+
+                <button class="btn-primary" id="addEntryBtn" style="margin-bottom: 20px;">+ Новая запись</button>
+
+                <div class="journal-entries" id="journalEntries"></div>
+            </div>
+        </div>
+
+        <!-- CONSULTATION TAB -->
+        <div id="consultationTab" class="app-content">
+            <div class="consultation-container">
+                <!-- ВИД: КАТЕГОРИИ -->
+                <div id="consultationView" style="display: block;">
+                    <div style="margin-bottom: 24px;">
+                        <div class="section-title">👨‍⚕️ Консультирование</div>
+                        <p style="font-size: 13px; color: var(--text-light); margin-bottom: 16px;">Выбери, в чем ты хочешь разобраться</p>
+                        
+                        <div class="consultation-categories" id="categoriesGrid">
+                            <!-- Генерируется JS -->
+                        </div>
+
+                        <button class="btn-primary" id="viewHistoryBtn" style="width: 100%; margin-top: 16px;">📜 История консультирований</button>
+                    </div>
+                </div>
+
+                <!-- ВИД: АКТИВНАЯ СЕССИЯ -->
+                <div id="consultationSession" style="display: none;">
+                    <div class="consultation-session">
+                        <button class="btn-secondary" id="backBtn" style="width: 100%; margin-bottom: 16px;">← Назад</button>
+                        <div class="session-question" id="sessionQuestion"></div>
+                        <textarea id="sessionAnswer" class="session-answer-input" placeholder="Твой ответ..."></textarea>
+                        <button class="btn-primary" id="submitSessionBtn" style="width: 100%; margin-bottom: 12px;">Далее →</button>
+
+                        <div class="session-insights" id="sessionInsights" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- ВИД: ИСТОРИЯ -->
+                <div id="consultationHistory" style="display: none;">
+                    <div>
+                        <button class="btn-secondary" id="backFromHistoryBtn" style="width: 100%; margin-bottom: 16px;">← Назад</button>
+                        <div class="section-title">📜 История консультирований</div>
+                        <div id="historySessions"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROFILE TAB -->
+        <div id="profileTab" class="app-content">
+            <div class="profile-container">
+                <div class="profile-header">
+                    <div class="profile-photo-container">
+                        <img id="profilePhoto" class="profile-photo" style="display: none;">
+                        <div class="profile-photo-placeholder" id="photoPlaceholder">👤</div>
+                    </div>
+                    <div class="profile-name" id="profileName">Пользователь</div>
+                    <div class="profile-email" id="profileEmail">email@example.com</div>
+                </div>
+
+                <div style="margin-bottom: 24px;">
+                    <label class="form-label">Фото профиля (URL)</label>
+                    <input type="text" id="profilePhotoUrl" class="profile-input" placeholder="https://example.com/photo.jpg">
+                    <p style="font-size: 12px; color: var(--text-light); margin-top: 8px;">Вставь URL фотографии или скопируй изображение из интернета</p>
+                </div>
+
+                <div style="margin-bottom: 24px;">
+                    <label class="form-label">О себе</label>
+                    <textarea id="profileBio" class="profile-input" style="min-height: 100px; resize: vertical;" placeholder="Напиши что-нибудь о себе..."></textarea>
+                </div>
+
+                <button class="btn-save" id="saveProfileBtn">Сохранить профиль</button>
+            </div>
+        </div>
+
+        <!-- BOTTOM NAVIGATION -->
+        <div class="bottom-nav">
+            <button class="nav-item active" data-tab="dashboardTab">📊 Дашборд</button>
+            <button class="nav-item" data-tab="moodTab">🎯 Настроение</button>
+            <button class="nav-item" data-tab="journalTab">📖 Дневник</button>
+            <button class="nav-item" data-tab="consultationTab">👨‍⚕️ Консультинг</button>
+            <button class="nav-item" data-tab="profileTab">👤 Профиль</button>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div id="moodModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">✨ Добавить настроение</div>
+            
+            <div class="slider-group">
+                <div class="slider-label">
+                    <span class="slider-name">😊 Доверие</span>
+                    <span class="slider-value" id="modalTrustValue">5</span>
+                </div>
+                <input type="range" id="modalTrustSlider" min="1" max="10" value="5">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label">
+                    <span class="slider-name">⚡ Энергия</span>
+                    <span class="slider-value" id="modalEnergyValue">5</span>
+                </div>
+                <input type="range" id="modalEnergySlider" min="1" max="10" value="5">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label">
+                    <span class="slider-name">😄 Радость</span>
+                    <span class="slider-value" id="modalJoyValue">5</span>
+                </div>
+                <input type="range" id="modalJoySlider" min="1" max="10" value="5">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label">
+                    <span class="slider-name">😌 Спокойствие</span>
+                    <span class="slider-value" id="modalCalmValue">5</span>
+                </div>
+                <input type="range" id="modalCalmSlider" min="1" max="10" value="5">
+            </div>
+
+            <div class="notes-group">
+                <label class="notes-label">💭 Заметки</label>
+                <textarea id="modalMoodNotes" placeholder="Что происходит в твоей жизни сейчас?"></textarea>
+            </div>
+
+            <div class="modal-buttons">
+                <button class="btn-cancel" onclick="closeMoodModal()">Отмена</button>
+                <button class="btn-submit" id="saveQuickMoodBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="entryModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title" id="entryModalTitle">Новая запись</div>
+
+            <div class="form-group">
+                <label class="form-label">Дата</label>
+                <input type="date" id="entryDate" class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Заголовок (опционально)</label>
+                <input type="text" id="entryTitle" class="form-input" placeholder="Назови эту запись">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Время</label>
+                <input type="time" id="entryTime" class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Содержание</label>
+                <textarea id="entryContent" class="form-input" style="min-height: 150px; padding: 12px;" placeholder="Напиши свои мысли и чувства..."></textarea>
+            </div>
+
+            <div class="modal-buttons">
+                <button class="btn-cancel" onclick="closeEntryModal()">Отмена</button>
+                <button class="btn-submit" id="saveEntryBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const API_URL = '/api';
+        let authToken = null;
+        let currentUser = null;
+        let selectedEntryId = null;
+        let selectedDate = new Date();
+        let currentDate = new Date();
+        let currentConsultationSession = null;
+        let selectedConsultationCategory = null;
+
+        // CONSULTATION CATEGORIES
+        const consultationCategories = [
+            { id: 'stress', name: '🌪️ Стресс', emoji: '🌪️' },
+            { id: 'relationships', name: '💔 Отношения', emoji: '💔' },
+            { id: 'career', name: '💼 Карьера', emoji: '💼' },
+            { id: 'anxiety', name: '😰 Тревога', emoji: '😰' },
+            { id: 'goals', name: '🎯 Цели', emoji: '🎯' },
+            { id: 'selfworth', name: '💪 Самооценка', emoji: '💪' },
+            { id: 'emotions', name: '😊 Эмоции', emoji: '😊' },
+            { id: 'past', name: '🔄 Прошлое', emoji: '🔄' },
+            { id: 'hope', name: '✨ Вдохновение', emoji: '✨' },
+            { id: 'communication', name: '💬 Коммуникация', emoji: '💬' }
+        ];
+
+        // AUTH
+        const toggleAuthForm = () => {
+            const emailGroup = document.getElementById('emailGroup');
+            const isRegister = emailGroup.style.display === 'none';
+            emailGroup.style.display = isRegister ? 'block' : 'none';
+            document.getElementById('authBtn').textContent = isRegister ? 'Зарегистрироваться' : 'Вход';
+            document.getElementById('toggleBtn').textContent = isRegister ? 'Уже есть аккаунт? Войди' : 'Нет аккаунта? Зарегистрируйся';
+        };
+
+        const handleAuth = async () => {
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const emailGroup = document.getElementById('emailGroup');
+            const isRegister = emailGroup.style.display !== 'none';
+            const errorEl = document.getElementById('authError');
+
+            if (!username || !password || (isRegister && !email)) {
+                showError('Заполни все поля', errorEl);
+                return;
+            }
+
+            try {
+                const endpoint = isRegister ? '/auth/register' : '/auth/login';
+                const body = isRegister 
+                    ? { username, email, password }
+                    : { username, password };
+
+                const response = await fetch(API_URL + endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || `Ошибка: ${response.status}`);
+                }
+
+                if (!data.token) {
+                    throw new Error('Токен не получен от сервера');
+                }
+
+                authToken = data.token;
+                currentUser = data.user;
+                localStorage.setItem('token', authToken);
+                localStorage.setItem('user', JSON.stringify(currentUser));
+
+                switchToApp();
+            } catch (error) {
+                console.error('❌ Ошибка auth:', error);
+                showError(error.message, errorEl);
+            }
+        };
+
+        const logout = () => {
+            authToken = null;
+            currentUser = null;
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            document.getElementById('authScreen').classList.add('active');
+            document.getElementById('appScreen').classList.remove('active');
+        };
+
+        // APP LOGIC
+        const switchToApp = () => {
+            document.getElementById('authScreen').classList.remove('active');
+            document.getElementById('appScreen').classList.add('active');
+            document.getElementById('userDisplay').textContent = currentUser.username;
+            
+            loadQuote();
+            loadDashboard();
+            initCalendar();
+            loadTodayMood();
+            loadProfile();
+            initConsultation();
+        };
+
+        const switchTab = (tabName) => {
+            document.querySelectorAll('.app-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.closest('.nav-item').classList.add('active');
+
+            if (tabName === 'dashboardTab') {
+                document.getElementById('screenTitle').textContent = '📊 Дашборд';
+                loadDashboard();
+                loadQuote();
+            } else if (tabName === 'moodTab') {
+                document.getElementById('screenTitle').textContent = '🎯 Настроение';
+                loadTodayMood();
+            } else if (tabName === 'journalTab') {
+                document.getElementById('screenTitle').textContent = '📖 Дневник';
+                loadJournalEntries();
+            } else if (tabName === 'consultationTab') {
+                document.getElementById('screenTitle').textContent = '👨‍⚕️ Консультирование';
+            } else if (tabName === 'profileTab') {
+                document.getElementById('screenTitle').textContent = '👤 Профиль';
+                loadProfile();
+            }
+        };
+
+        // QUOTES
+        const loadQuote = async () => {
+            try {
+                const response = await fetch(API_URL + '/quotes/daily');
+                const quote = await response.json();
+                document.getElementById('quoteText').textContent = quote.text;
+                document.getElementById('quoteAuthor').textContent = quote.author;
+            } catch (error) {
+                console.error('Error loading quote:', error);
+            }
+        };
+
+        // DASHBOARD
+        const loadDashboard = async () => {
+            try {
+                const response = await fetch(API_URL + '/journal', {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const entries = await response.json();
+                const html = entries.slice(0, 5).map(entry => {
+                    const date = new Date(entry.date);
+                    const time = entry.time || '00:00';
+                    return `
+                        <div class="entry-card">
+                            <div class="entry-header">
+                                <div>
+                                    <div class="entry-title">${entry.title || 'Без названия'}</div>
+                                    <div class="entry-date">${date.toLocaleDateString('ru')} ${time}</div>
+                                </div>
+                            </div>
+                            <div class="entry-preview">${entry.content.substring(0, 80)}...</div>
+                            <div class="entry-actions">
+                                <button class="btn-icon" onclick="editEntry(${entry.id}, '${entry.date}', '${entry.time}', '${entry.title || ''}', '${entry.content.replace(/"/g, '&quot;')}')">✏️</button>
+                                <button class="btn-icon" onclick="deleteEntry(${entry.id})">🗑️</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                document.getElementById('recentEntries').innerHTML = html || '<div class="empty-state"><div class="empty-icon">📝</div><div class="empty-text">Ещё нет записей</div></div>';
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        };
+
+        // MOOD
+        const loadTodayMood = async () => {
+            const today = new Date().toISOString().split('T')[0];
+            try {
+                const response = await fetch(API_URL + `/mood/${today}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const mood = await response.json();
+
+                if (mood && mood.length > 0) {
+                    const moodData = mood[0];
+                    document.getElementById('trustSlider').value = moodData.trust || 5;
+                    document.getElementById('energySlider').value = moodData.energy || 5;
+                    document.getElementById('joySlider').value = moodData.joy || 5;
+                    document.getElementById('calmSlider').value = moodData.calm || 5;
+                    document.getElementById('moodNotes').value = moodData.notes || '';
+
+                    updateMoodValues();
+                    loadMoodStatus();
+                }
+            } catch (error) {
+                console.error('Error loading mood:', error);
+            }
+        };
+
+        const updateMoodValues = () => {
+            document.getElementById('trustValue').textContent = document.getElementById('trustSlider').value;
+            document.getElementById('energyValue').textContent = document.getElementById('energySlider').value;
+            document.getElementById('joyValue').textContent = document.getElementById('joySlider').value;
+            document.getElementById('calmValue').textContent = document.getElementById('calmSlider').value;
+
+            document.getElementById('modalTrustValue').textContent = document.getElementById('modalTrustSlider').value;
+            document.getElementById('modalEnergyValue').textContent = document.getElementById('modalEnergySlider').value;
+            document.getElementById('modalJoyValue').textContent = document.getElementById('modalJoySlider').value;
+            document.getElementById('modalCalmValue').textContent = document.getElementById('modalCalmSlider').value;
+        };
+
+        const saveMood = async () => {
+            const today = new Date().toISOString().split('T')[0];
+            const mood = {
+                date: today,
+                trust: parseInt(document.getElementById('trustSlider').value),
+                energy: parseInt(document.getElementById('energySlider').value),
+                joy: parseInt(document.getElementById('joySlider').value),
+                calm: parseInt(document.getElementById('calmSlider').value),
+                notes: document.getElementById('moodNotes').value
+            };
+
+            try {
+                const response = await fetch(API_URL + '/mood', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify(mood)
+                });
+
+                if (!response.ok) throw new Error('Error saving mood');
+                
+                showToast('Настроение сохранено ✨');
+                loadMoodStatus();
+            } catch (error) {
+                console.error('Error saving mood:', error);
+                showToast('Ошибка при сохранении 😞', 'error');
+            }
+        };
+
+        const saveQuickMood = async () => {
+            const today = new Date().toISOString().split('T')[0];
+            const mood = {
+                date: today,
+                trust: parseInt(document.getElementById('modalTrustSlider').value),
+                energy: parseInt(document.getElementById('modalEnergySlider').value),
+                joy: parseInt(document.getElementById('modalJoySlider').value),
+                calm: parseInt(document.getElementById('modalCalmSlider').value),
+                notes: document.getElementById('modalMoodNotes').value
+            };
+
+            try {
+                const response = await fetch(API_URL + '/mood', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify(mood)
+                });
+
+                if (!response.ok) throw new Error('Error saving mood');
+                
+                showToast('Настроение добавлено ✨');
+                closeMoodModal();
+                loadMoodStatus();
+            } catch (error) {
+                console.error('Error saving mood:', error);
+                showToast('Ошибка при сохранении 😞', 'error');
+            }
+        };
+
+        const loadMoodStatus = async () => {
+            const today = new Date().toISOString().split('T')[0];
+            try {
+                const response = await fetch(API_URL + `/mood/${today}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const moodArray = await response.json();
+                const mood = moodArray.length > 0 ? moodArray[0] : null;
+
+                if (mood && (mood.trust || mood.energy || mood.joy || mood.calm)) {
+                    const avg = Math.round((
+                        (mood.trust || 0) +
+                        (mood.energy || 0) +
+                        (mood.joy || 0) +
+                        (mood.calm || 0)
+                    ) / 4);
+
+                    const emojis = ['😢', '😞', '😐', '🙂', '😊', '😄', '😁', '🤩', '🎉', '🌟'];
+                    const emoji = emojis[Math.min(avg - 1, 9)] || '😐';
+
+                    document.getElementById('moodEmojis').textContent = emoji;
+                    document.getElementById('moodAverage').textContent = `${avg}/10`;
+                } else {
+                    document.getElementById('moodEmojis').textContent = '🤔';
+                    document.getElementById('moodAverage').textContent = '-';
+                }
+            } catch (error) {
+                console.error('Error loading mood status:', error);
+            }
+        };
+
+        // JOURNAL
+        const initCalendar = () => {
+            selectedDate = new Date();
+            renderCalendar();
+        };
+
+        const renderCalendar = () => {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const daysInMonth = lastDay.getDate();
+            const startingDayOfWeek = firstDay.getDay();
+
+            const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+                              'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+            document.getElementById('monthYear').textContent = `${monthNames[month]} ${year}`;
+
+            const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+            let html = dayNames.map(day => `<div class="calendar-day-header">${day}</div>`).join('');
+
+            for (let i = 0; i < (startingDayOfWeek === 0 ? 6 : startingDayOfWeek - 1); i++) {
+                html += '<div class="calendar-day empty"></div>';
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const dateStr = date.toISOString().split('T')[0];
+                const isToday = dateStr === new Date().toISOString().split('T')[0];
+                const isSelected = dateStr === selectedDate.toISOString().split('T')[0];
+
+                let className = 'calendar-day';
+                if (isToday) className += ' today';
+                if (isSelected) className += ' selected';
+
+                html += `
+                    <div class="${className}" onclick="selectDate('${dateStr}')">${day}</div>
+                `;
+            }
+
+            document.getElementById('calendarGrid').innerHTML = html;
+        };
+
+        const selectDate = (dateStr) => {
+            selectedDate = new Date(dateStr);
+            renderCalendar();
+            loadJournalEntries();
+            document.getElementById('selectedDateDisplay').textContent = 
+                new Date(dateStr).toLocaleDateString('ru', { year: 'numeric', month: 'long', day: 'numeric' });
+        };
+
+        const loadJournalEntries = async () => {
+            const dateStr = selectedDate.toISOString().split('T')[0];
+            try {
+                const response = await fetch(API_URL + `/journal/${dateStr}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const entries = await response.json();
+
+                const html = entries.map(entry => `
+                    <div class="entry-card">
+                        <div class="entry-header">
+                            <div>
+                                <div class="entry-title">${entry.title || 'Без названия'}</div>
+                                <div class="entry-date">${entry.time}</div>
+                            </div>
+                        </div>
+                        <div class="entry-preview">${entry.content.substring(0, 100)}...</div>
+                        <div class="entry-actions">
+                            <button class="btn-icon" onclick="editEntry(${entry.id}, '${entry.date}', '${entry.time}', '${entry.title || ''}', '${entry.content.replace(/"/g, '&quot;')}')">✏️</button>
+                            <button class="btn-icon" onclick="deleteEntry(${entry.id})">🗑️</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('journalEntries').innerHTML = html || 
+                    '<div class="empty-state"><div class="empty-icon">📝</div><div class="empty-text">Нет записей на эту дату</div></div>';
+            } catch (error) {
+                console.error('Error loading entries:', error);
+            }
+        };
+
+        const openEntryModal = (isNew = true) => {
+            selectedEntryId = null;
+            document.getElementById('entryModalTitle').textContent = isNew ? 'Новая запись' : 'Редактировать запись';
+            document.getElementById('entryDate').value = selectedDate.toISOString().split('T')[0];
+            document.getElementById('entryTitle').value = '';
+            document.getElementById('entryTime').value = new Date().toTimeString().slice(0, 5);
+            document.getElementById('entryContent').value = '';
+            document.getElementById('entryModal').classList.add('active');
+        };
+
+        const editEntry = (id, date, time, title, content) => {
+            selectedEntryId = id;
+            selectedDate = new Date(date);
+            document.getElementById('entryModalTitle').textContent = 'Редактировать запись';
+            document.getElementById('entryDate').value = date;
+            document.getElementById('entryTitle').value = title;
+            document.getElementById('entryTime').value = time;
+            document.getElementById('entryContent').value = content;
+            document.getElementById('entryModal').classList.add('active');
+        };
+
+        const saveEntry = async () => {
+            const title = document.getElementById('entryTitle').value;
+            const time = document.getElementById('entryTime').value;
+            const content = document.getElementById('entryContent').value;
+            const date = document.getElementById('entryDate').value;
+
+            if (!content) {
+                showToast('Содержание не может быть пустым', 'error');
+                return;
+            }
+
+            try {
+                if (selectedEntryId) {
+                    const response = await fetch(API_URL + `/journal/${selectedEntryId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${authToken}`
+                        },
+                        body: JSON.stringify({ title, content, time, date })
+                    });
+                    if (!response.ok) throw new Error('Error updating entry');
+                } else {
+                    const response = await fetch(API_URL + '/journal', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${authToken}`
+                        },
+                        body: JSON.stringify({ date, time, title, content })
+                    });
+                    if (!response.ok) throw new Error('Error creating entry');
+                }
+
+                showToast(selectedEntryId ? 'Запись обновлена ✏️' : 'Запись создана 📝');
+                closeEntryModal();
+                loadJournalEntries();
+                loadDashboard();
+            } catch (error) {
+                console.error('Error saving entry:', error);
+                showToast('Ошибка при сохранении', 'error');
+            }
+        };
+
+        const deleteEntry = async (id) => {
+            if (!confirm('Удалить эту запись?')) return;
+
+            try {
+                const response = await fetch(API_URL + `/journal/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+
+                if (!response.ok) throw new Error('Error deleting entry');
+                
+                showToast('Запись удалена 🗑️');
+                loadJournalEntries();
+                loadDashboard();
+            } catch (error) {
+                console.error('Error deleting entry:', error);
+                showToast('Ошибка при удалении', 'error');
+            }
+        };
+
+        // CONSULTATION - С ИСТОРИЕЙ
+        const initConsultation = () => {
+            const grid = document.getElementById('categoriesGrid');
+            grid.innerHTML = consultationCategories.map(cat => `
+                <button class="category-btn" onclick="startConsultation('${cat.id}')">
+                    ${cat.emoji} ${cat.name}
+                </button>
+            `).join('');
+            
+            loadConsultationHistory();
+        };
+
+        const startConsultation = async (categoryId) => {
+            selectedConsultationCategory = categoryId;
+            document.getElementById('consultationView').style.display = 'none';
+            document.getElementById('consultationSession').style.display = 'block';
+
+            try {
+                const response = await fetch(API_URL + `/consultation/templates/${categoryId}`);
+                const templates = await response.json();
+                
+                if (templates.length === 0) {
+                    showToast('Шаблоны не найдены', 'error');
+                    return;
+                }
+
+                const template = templates[Math.floor(Math.random() * templates.length)];
+                currentConsultationSession = {
+                    category: categoryId,
+                    question: template.question,
+                    followUp: template.follow_up_question,
+                    description: template.description
+                };
+
+                showConsultationSession(template.question);
+            } catch (error) {
+                console.error('Error starting consultation:', error);
+                showToast('Ошибка при загрузке вопроса', 'error');
+            }
+        };
+
+        const showConsultationSession = (question) => {
+            document.getElementById('sessionQuestion').textContent = question;
+            document.getElementById('sessionAnswer').value = '';
+            document.getElementById('sessionInsights').style.display = 'none';
+        };
+
+        const submitSessionAnswer = async () => {
+            const answer = document.getElementById('sessionAnswer').value;
+            if (!answer.trim()) {
+                showToast('Напиши ответ', 'error');
+                return;
+            }
+
+            const nextQuestion = currentConsultationSession.followUp;
+            currentConsultationSession.firstAnswer = answer;
+
+            showInsights(nextQuestion);
+        };
+
+        const showInsights = (followUpQuestion) => {
+            document.getElementById('sessionQuestion').textContent = followUpQuestion;
+            document.getElementById('sessionAnswer').value = '';
+            document.getElementById('submitSessionBtn').textContent = 'Завершить →';
+            document.getElementById('submitSessionBtn').onclick = finishConsultation;
+        };
+
+        const finishConsultation = async () => {
+            const secondAnswer = document.getElementById('sessionAnswer').value;
+            
+            const insights = generateInsights(
+                currentConsultationSession.category,
+                currentConsultationSession.firstAnswer,
+                secondAnswer
+            );
+
+            document.getElementById('sessionInsights').textContent = insights;
+            document.getElementById('sessionInsights').style.display = 'block';
+            document.getElementById('submitSessionBtn').style.display = 'none';
+            document.getElementById('sessionAnswer').style.display = 'none';
+
+            // Сохраняем сессию в БД
+            try {
+                const categoryName = consultationCategories.find(c => c.id === currentConsultationSession.category)?.name || 'Неизвестная категория';
+                await fetch(API_URL + '/consultation/session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({
+                        topic: categoryName,
+                        initial_question: currentConsultationSession.question,
+                        therapist_question: currentConsultationSession.followUp,
+                        user_response: currentConsultationSession.firstAnswer + ' | ' + secondAnswer,
+                        insights: insights
+                    })
+                });
+            } catch (error) {
+                console.error('Error saving consultation session:', error);
+            }
+
+            showToast('Сессия завершена! ✨');
+
+            setTimeout(() => {
+                resetConsultation();
+            }, 3000);
+        };
+
+        const generateInsights = (category, answer1, answer2) => {
+            const insights = {
+                stress: `💡 Твой первый ответ помогает понять суть проблемы. Попробуй практиковать дыхательные упражнения или медитацию. Помни, что стресс – временное состояние, которое можно контролировать.`,
+                relationships: `💡 Отношения требуют внимания и коммуникации. Благодарим за честность. Рекомендуем открыто говорить о своих чувствах и слушать другого человека.`,
+                career: `💡 Карьерный путь индивидуален. Определи свои приоритеты и построй план развития. Инвестируй в себя и свои навыки.`,
+                anxiety: `💡 Тревога естественна, но ее можно управлять. Практикуй осознанность, движение и здоровый сон. Если тревога не проходит, обратись к специалисту.`,
+                goals: `💡 Цели должны быть конкретными и достижимыми. Разбей большую цель на маленькие шаги. Отслеживай прогресс и вознаграждай себя за достижения.`,
+                selfworth: `💡 Твоя ценность не зависит от мнения других. Научись принимать себя, развивай самолюбие и самосострадание. Инвестируй в свое развитие.`,
+                emotions: `💡 Эмоции – это информация. Слушай их, но не позволяй им управлять. Практикуй осознанность эмоций и развивай эмоциональный интеллект.`,
+                past: `💡 Прошлое сформировало тебя, но оно не определяет будущее. Работа над травмами требует времени. Рассмотри помощь психотерапевта.`,
+                hope: `💡 Вдохновение – это топливо жизни. Окружи себя людьми и активностями, которые дают тебе энергию. Помни о своих целях.`,
+                communication: `💡 Эффективная коммуникация – ключ к здоровым отношениям. Слушай активно, говори честно и уважай границы других людей.`
+            };
+
+            return insights[category] || '💡 Спасибо за искренние ответы. Помни, что самосознание – первый шаг к изменениям.';
+        };
+
+        const resetConsultation = () => {
+            document.getElementById('consultationView').style.display = 'block';
+            document.getElementById('consultationSession').style.display = 'none';
+            document.getElementById('consultationHistory').style.display = 'none';
+            document.getElementById('submitSessionBtn').textContent = 'Далее →';
+            document.getElementById('submitSessionBtn').onclick = submitSessionAnswer;
+            document.getElementById('submitSessionBtn').style.display = 'block';
+            document.getElementById('sessionAnswer').style.display = 'block';
+            currentConsultationSession = null;
+            loadConsultationHistory();
+        };
+
+        // ИСТОРИЯ КОНСУЛЬТИРОВАНИЙ
+        const loadConsultationHistory = async () => {
+            try {
+                const response = await fetch(API_URL + '/consultation/sessions', {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const sessions = await response.json();
+
+                const html = sessions.map(session => {
+                    const date = new Date(session.created_at);
+                    const dateStr = date.toLocaleDateString('ru', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                    const answers = session.user_response.split(' | ');
+                    
+                    return `
+                        <div class="history-session">
+                            <div class="history-session-header">
+                                <div class="history-session-category">${session.topic}</div>
+                                <div class="history-session-date">${dateStr}</div>
+                            </div>
+                            <div class="history-session-question"><strong>Вопрос:</strong> ${session.initial_question}</div>
+                            <div class="history-session-answer"><strong>Твой ответ:</strong> ${answers[0] || ''}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                document.getElementById('historySessions').innerHTML = html || 
+                    '<div class="empty-state"><div class="empty-icon">📜</div><div class="empty-text">Нет сохраненных консультаций</div></div>';
+            } catch (error) {
+                console.error('Error loading consultation history:', error);
+            }
+        };
+
+        // PROFILE
+        const loadProfile = async () => {
+            try {
+                const response = await fetch(API_URL + '/profile/me', {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const profile = await response.json();
+
+                document.getElementById('profileName').textContent = profile.username;
+                document.getElementById('profileEmail').textContent = profile.email;
+                document.getElementById('profilePhotoUrl').value = profile.profile_photo_url || '';
+                document.getElementById('profileBio').value = profile.bio || '';
+
+                if (profile.profile_photo_url) {
+                    document.getElementById('profilePhoto').src = profile.profile_photo_url;
+                    document.getElementById('profilePhoto').style.display = 'block';
+                    document.getElementById('photoPlaceholder').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+        };
+
+        const saveProfile = async () => {
+            const photoUrl = document.getElementById('profilePhotoUrl').value;
+            const bio = document.getElementById('profileBio').value;
+
+            try {
+                const response = await fetch(API_URL + '/profile/me', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({
+                        profile_photo_url: photoUrl,
+                        bio: bio
+                    })
+                });
+
+                if (!response.ok) throw new Error('Error saving profile');
+
+                if (photoUrl) {
+                    document.getElementById('profilePhoto').src = photoUrl;
+                    document.getElementById('profilePhoto').style.display = 'block';
+                    document.getElementById('photoPlaceholder').style.display = 'none';
+                }
+
+                showToast('Профиль обновлен ✨');
+            } catch (error) {
+                console.error('Error saving profile:', error);
+                showToast('Ошибка при сохранении профиля', 'error');
+            }
+        };
+
+        // MODAL HELPERS
+        const closeMoodModal = () => {
+            document.getElementById('moodModal').classList.remove('active');
+        };
+
+        const closeEntryModal = () => {
+            document.getElementById('entryModal').classList.remove('active');
+        };
+
+        // UTILITIES
+        const showError = (message, el) => {
+            el.textContent = message;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 4000);
+        };
+
+        const showToast = (message, type = 'success') => {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.background = type === 'error' ? '#dc2626' : '#059669';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        };
+
+        // EVENT LISTENERS
+        document.getElementById('toggleBtn').addEventListener('click', toggleAuthForm);
+        document.getElementById('authBtn').addEventListener('click', handleAuth);
+        document.getElementById('logoutBtn').addEventListener('click', logout);
+
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => switchTab(item.dataset.tab));
+        });
+
+        document.getElementById('trustSlider').addEventListener('input', updateMoodValues);
+        document.getElementById('energySlider').addEventListener('input', updateMoodValues);
+        document.getElementById('joySlider').addEventListener('input', updateMoodValues);
+        document.getElementById('calmSlider').addEventListener('input', updateMoodValues);
+
+        document.getElementById('modalTrustSlider').addEventListener('input', () => {
+            document.getElementById('modalTrustValue').textContent = document.getElementById('modalTrustSlider').value;
+        });
+        document.getElementById('modalEnergySlider').addEventListener('input', () => {
+            document.getElementById('modalEnergyValue').textContent = document.getElementById('modalEnergySlider').value;
+        });
+        document.getElementById('modalJoySlider').addEventListener('input', () => {
+            document.getElementById('modalJoyValue').textContent = document.getElementById('modalJoySlider').value;
+        });
+        document.getElementById('modalCalmSlider').addEventListener('input', () => {
+            document.getElementById('modalCalmValue').textContent = document.getElementById('modalCalmSlider').value;
+        });
+
+        document.getElementById('saveMoodBtn').addEventListener('click', saveMood);
+        document.getElementById('saveQuickMoodBtn').addEventListener('click', saveQuickMood);
+        document.getElementById('addMoodBtn').addEventListener('click', () => {
+            document.getElementById('moodModal').classList.add('active');
+        });
+
+        document.getElementById('addEntryBtn').addEventListener('click', openEntryModal);
+        document.getElementById('saveEntryBtn').addEventListener('click', saveEntry);
+        document.getElementById('saveProfileBtn').addEventListener('click', saveProfile);
+
+        document.getElementById('prevMonth').addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        });
+
+        document.getElementById('nextMonth').addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        });
+
+        // CONSULTATION BUTTONS
+        document.getElementById('viewHistoryBtn').addEventListener('click', () => {
+            document.getElementById('consultationView').style.display = 'none';
+            document.getElementById('consultationHistory').style.display = 'block';
+            loadConsultationHistory();
+        });
+
+        document.getElementById('backBtn').addEventListener('click', () => {
+            document.getElementById('consultationView').style.display = 'block';
+            document.getElementById('consultationSession').style.display = 'none';
+            currentConsultationSession = null;
+        });
+
+        document.getElementById('backFromHistoryBtn').addEventListener('click', () => {
+            document.getElementById('consultationView').style.display = 'block';
+            document.getElementById('consultationHistory').style.display = 'none';
+        });
+
+        document.getElementById('submitSessionBtn').addEventListener('click', submitSessionAnswer);
+
+        // KEYBOARD ENTER
+        document.getElementById('password').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleAuth();
+        });
+
+        // CHECK IF ALREADY LOGGED IN
+        const stored_token = localStorage.getItem('token');
+        const stored_user = localStorage.getItem('user');
+        if (stored_token && stored_user) {
+            authToken = stored_token;
+            currentUser = JSON.parse(stored_user);
+            switchToApp();
+        }
+    </script>
+</body>
+</html>
